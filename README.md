@@ -8,3 +8,11 @@ My first Git and GitHub hands-on project.
 - Jenkins
 - Docker
 - CI/CD Pipeline
+
+## Git Commands Practiced
+- git init
+- git add
+- git commit
+- git remote
+- git push
+- git status
