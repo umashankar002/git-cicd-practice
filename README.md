@@ -16,3 +16,6 @@ My first Git and GitHub hands-on project.
 - git remote
 - git push
 - git status
+
+## Automatic Jenkins Build Test
+Testing automatic CI trigger.
