@@ -19,3 +19,5 @@ My first Git and GitHub hands-on project.
 
 ## Automatic Jenkins Build Test
 Testing automatic CI trigger.
+
+Pipeline automatic trigger test.
