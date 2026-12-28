@@ -8,20 +8,28 @@ pipeline {
             }
         }
 
-        stage('Compile') {
+        stage('Maven Build') {
             steps {
                 bat '''
-                if not exist build\\classes mkdir build\\classes
+                set "JAVA_HOME=C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.13.10002-hotspot"
+                set "PATH=%JAVA_HOME%\\bin;%PATH%"
 
-                "C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.13.10002-hotspot\\bin\\javac.exe" -d build\\classes LoginService.java
+                "C:\\Program Files\\Maven\\apache-maven-3.9.15\\bin\\mvn.cmd" clean package
                 '''
             }
         }
 
-        stage('Verify') {
+        stage('Archive JAR') {
             steps {
-                bat 'dir build\\classes\\com\\practice'
+                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
             }
+        }
+    }
+
+    post {
+        always {
+            junit allowEmptyResults: true,
+                  testResults: 'target/surefire-reports/*.xml'
         }
     }
 }
