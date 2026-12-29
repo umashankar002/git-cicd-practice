@@ -4,7 +4,7 @@ pipeline {
 
     environment {
         DOCKER_EXE = 'C:\\Users\\ACER\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
-        IMAGE_NAME = 'git-cicd-practice'
+        DOCKER_IMAGE = 'umashankarsingh002/git-cicd-practice'
         IMAGE_TAG = 'v1'
     }
 
@@ -29,7 +29,7 @@ pipeline {
         stage('Docker Build') {
             steps {
                 bat '''
-                "%DOCKER_EXE%" build -t %IMAGE_NAME%:%IMAGE_TAG% .
+                "%DOCKER_EXE%" build -t %DOCKER_IMAGE%:%IMAGE_TAG% .
                 '''
             }
         }
@@ -37,8 +37,28 @@ pipeline {
         stage('Docker Verify') {
             steps {
                 bat '''
-                "%DOCKER_EXE%" image inspect %IMAGE_NAME%:%IMAGE_TAG%
+                "%DOCKER_EXE%" image inspect %DOCKER_IMAGE%:%IMAGE_TAG%
                 '''
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKERHUB_USER',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    bat '''
+                    echo %DOCKERHUB_TOKEN% | "%DOCKER_EXE%" login -u "%DOCKERHUB_USER%" --password-stdin
+
+                    "%DOCKER_EXE%" push %DOCKER_IMAGE%:%IMAGE_TAG%
+
+                    "%DOCKER_EXE%" logout
+                    '''
+                }
             }
         }
 
