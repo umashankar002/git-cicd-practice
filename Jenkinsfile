@@ -51,6 +51,9 @@ pipeline {
         ]) {
             powershell '''
                 $token = $env:DOCKERHUB_TOKEN.Trim()
+		Write-Output "Docker username: $env:DOCKERHUB_USER"
+Write-Output "Token length: $($token.Length)"
+Write-Output "Token empty: $([string]::IsNullOrWhiteSpace($token))"
 
                 $psi = New-Object System.Diagnostics.ProcessStartInfo
                 $psi.FileName = $env:DOCKER_EXE
