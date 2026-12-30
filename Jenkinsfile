@@ -43,51 +43,38 @@ pipeline {
         stage('Push to Docker Hub') {
     steps {
         withCredentials([
-            usernamePassword(
-                credentialsId: 'docker-cred',
-                usernameVariable: 'DOCKERHUB_USER',
-                passwordVariable: 'DOCKERHUB_TOKEN'
+            string(
+                credentialsId: 'dockerhub-token-test',
+                variable: 'DOCKERHUB_TOKEN'
             )
         ]) {
             powershell '''
                 $token = $env:DOCKERHUB_TOKEN.Trim()
-		Write-Output "Docker username: $env:DOCKERHUB_USER"
-Write-Output "Token length: $($token.Length)"
-Write-Output "Token empty: $([string]::IsNullOrWhiteSpace($token))"
 
                 $psi = New-Object System.Diagnostics.ProcessStartInfo
                 $psi.FileName = $env:DOCKER_EXE
-                $psi.Arguments = "login --username $env:DOCKERHUB_USER --password-stdin"
+                $psi.Arguments = "login --username umashankarsingh002 --password-stdin"
                 $psi.UseShellExecute = $false
                 $psi.RedirectStandardInput = $true
-                $psi.RedirectStandardOutput = $true
-                $psi.RedirectStandardError = $true
 
                 $process = New-Object System.Diagnostics.Process
                 $process.StartInfo = $psi
-                [void]$process.Start()
 
+                [void]$process.Start()
                 $process.StandardInput.WriteLine($token)
                 $process.StandardInput.Close()
-
-                $output = $process.StandardOutput.ReadToEnd()
-                $errorOutput = $process.StandardError.ReadToEnd()
                 $process.WaitForExit()
 
-                Write-Output $output
-
                 if ($process.ExitCode -ne 0) {
-                    Write-Error "Docker Hub login failed."
-                    Write-Output $errorOutput
-                    exit 1
+                    throw "Docker Hub authentication failed"
                 }
 
-                Write-Output "Docker login successful."
+                Write-Output "Docker login successful"
 
                 & $env:DOCKER_EXE push "$env:DOCKER_IMAGE`:$env:IMAGE_TAG"
 
                 if ($LASTEXITCODE -ne 0) {
-                    exit 1
+                    throw "Docker push failed"
                 }
 
                 & $env:DOCKER_EXE logout
