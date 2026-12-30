@@ -41,34 +41,57 @@ pipeline {
         }
 
         stage('Push to Docker Hub') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'docker-cred',
-                        usernameVariable: 'DOCKERHUB_USER',
-                        passwordVariable: 'DOCKERHUB_TOKEN'
-                    )
-                ]) {
-                    bat '''
-                    @echo off
-                    echo Docker Hub username: %DOCKERHUB_USER%
-                    if defined DOCKERHUB_TOKEN (echo Token present: YES) else (echo Token present: NO)
+    steps {
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'docker-cred',
+                usernameVariable: 'DOCKERHUB_USER',
+                passwordVariable: 'DOCKERHUB_TOKEN'
+            )
+        ]) {
+            powershell '''
+                $token = $env:DOCKERHUB_TOKEN.Trim()
 
-                    echo Logging in to Docker Hub...
-                    echo %DOCKERHUB_TOKEN% | "%DOCKER_EXE%" login --username "%DOCKERHUB_USER%" --password-stdin
+                $psi = New-Object System.Diagnostics.ProcessStartInfo
+                $psi.FileName = $env:DOCKER_EXE
+                $psi.Arguments = "login --username $env:DOCKERHUB_USER --password-stdin"
+                $psi.UseShellExecute = $false
+                $psi.RedirectStandardInput = $true
+                $psi.RedirectStandardOutput = $true
+                $psi.RedirectStandardError = $true
 
-                    if errorlevel 1 exit /b 1
+                $process = New-Object System.Diagnostics.Process
+                $process.StartInfo = $psi
+                [void]$process.Start()
 
-                    echo Pushing Docker image...
-                    "%DOCKER_EXE%" push "%DOCKER_IMAGE%:%IMAGE_TAG%"
+                $process.StandardInput.WriteLine($token)
+                $process.StandardInput.Close()
 
-                    if errorlevel 1 exit /b 1
+                $output = $process.StandardOutput.ReadToEnd()
+                $errorOutput = $process.StandardError.ReadToEnd()
+                $process.WaitForExit()
 
-                    "%DOCKER_EXE%" logout
-                    '''
+                Write-Output $output
+
+                if ($process.ExitCode -ne 0) {
+                    Write-Error "Docker Hub login failed."
+                    Write-Output $errorOutput
+                    exit 1
                 }
-            }
+
+                Write-Output "Docker login successful."
+
+                & $env:DOCKER_EXE push "$env:DOCKER_IMAGE`:$env:IMAGE_TAG"
+
+                if ($LASTEXITCODE -ne 0) {
+                    exit 1
+                }
+
+                & $env:DOCKER_EXE logout
+            '''
         }
+    }
+}
 
         stage('Archive JAR') {
             steps {
