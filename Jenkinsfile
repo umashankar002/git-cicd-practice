@@ -52,7 +52,10 @@ pipeline {
                 $token = $env:DOCKERHUB_TOKEN.Trim()
 		$bytes = [System.Text.Encoding]::UTF8.GetBytes($token)
 $sha = [System.Security.Cryptography.SHA256]::Create()
-$hash = [Convert]::ToHexString($sha.ComputeHash($bytes))
+$hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace("-", "")
+
+Write-Output "Local token length: $($token.Length)"
+Write-Output "Local token fingerprint: $hash"
 
                 $psi = New-Object System.Diagnostics.ProcessStartInfo
                 $psi.FileName = $env:DOCKER_EXE
