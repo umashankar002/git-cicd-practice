@@ -42,6 +42,9 @@ pipeline {
             }
         }
 
+echo "Docker Hub username: ${DOCKERHUB_USER}"
+echo "Docker Hub token present: ${DOCKERHUB_TOKEN ? 'YES' : 'NO'}"
+
         stage('Push to Docker Hub') {
             steps {
                 withCredentials([
