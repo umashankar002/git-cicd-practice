@@ -50,40 +50,40 @@ pipeline {
         ]) {
             powershell '''
                 $token = $env:DOCKERHUB_TOKEN.Trim()
-		$bytes = [System.Text.Encoding]::UTF8.GetBytes($token)
-$sha = [System.Security.Cryptography.SHA256]::Create()
-$hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace("-", "")
+$bytes = [System.Text.Encoding]::UTF8.GetBytes($token)
 
-Write-Output "Local token length: $($token.Length)"
-Write-Output "Local token fingerprint: $hash"
+$psi = New-Object System.Diagnostics.ProcessStartInfo
+$psi.FileName = $env:DOCKER_EXE
+$psi.Arguments = "login --username umashankarsingh002 --password-stdin"
+$psi.UseShellExecute = $false
+$psi.RedirectStandardInput = $true
 
-                $psi = New-Object System.Diagnostics.ProcessStartInfo
-                $psi.FileName = $env:DOCKER_EXE
-                $psi.Arguments = "login --username umashankarsingh002 --password-stdin"
-                $psi.UseShellExecute = $false
-                $psi.RedirectStandardInput = $true
+$process = New-Object System.Diagnostics.Process
+$process.StartInfo = $psi
 
-                $process = New-Object System.Diagnostics.Process
-                $process.StartInfo = $psi
+[void]$process.Start()
 
-                [void]$process.Start()
-                $process.StandardInput.WriteLine($token)
-                $process.StandardInput.Close()
-                $process.WaitForExit()
+$stream = $process.StandardInput.BaseStream
+$stream.Write($bytes, 0, $bytes.Length)
+$stream.WriteByte(10)
+$stream.Flush()
+$process.StandardInput.Close()
 
-                if ($process.ExitCode -ne 0) {
-                    throw "Docker Hub authentication failed"
-                }
+$process.WaitForExit()
 
-                Write-Output "Docker login successful"
+if ($process.ExitCode -ne 0) {
+    throw "Docker Hub login failed"
+}
 
-                & $env:DOCKER_EXE push "$env:DOCKER_IMAGE`:$env:IMAGE_TAG"
+Write-Output "Docker login successful"
 
-                if ($LASTEXITCODE -ne 0) {
-                    throw "Docker push failed"
-                }
+& $env:DOCKER_EXE push "$env:DOCKER_IMAGE`:$env:IMAGE_TAG"
 
-                & $env:DOCKER_EXE logout
+if ($LASTEXITCODE -ne 0) {
+    throw "Docker push failed"
+}
+
+& $env:DOCKER_EXE logout
             '''
         }
     }
