@@ -1,91 +1,32 @@
 
-pipeline {
-    agent any
+stage('Push to Docker Hub') {
+    steps {
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'docker-cred',
+                usernameVariable: 'DOCKERHUB_USER',
+                passwordVariable: 'DOCKERHUB_TOKEN'
+            )
+        ]) {
+            echo "Docker Hub username: ${DOCKERHUB_USER}"
+            echo "Docker Hub token present: ${DOCKERHUB_TOKEN ? 'YES' : 'NO'}"
 
-    environment {
-        DOCKER_EXE = 'C:\\Users\\ACER\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
-        DOCKER_IMAGE = 'umashankarsingh002/git-cicd-practice'
-        IMAGE_TAG = 'v1'
-    }
+            bat '''
+                @echo off
+                echo Logging in to Docker Hub...
 
-    stages {
+                echo %DOCKERHUB_TOKEN% | "%DOCKER_EXE%" login --username "%DOCKERHUB_USER%" --password-stdin
 
-        stage('Checkout') {
-            steps {
-                echo 'Source code checkout completed'
-            }
-        }
+                if errorlevel 1 exit /b 1
 
-        stage('Maven Build & Test') {
-            steps {
-                bat '''
-                    set "JAVA_HOME=C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.13.10002-hotspot"
-                    set "PATH=%JAVA_HOME%\\bin;%PATH%"
-                    "C:\\Program Files\\Maven\\apache-maven-3.9.15\\bin\\mvn.cmd" clean package
-                '''
-            }
-        }
+                echo Pushing Docker image...
 
-        stage('Docker Build') {
-            steps {
-                bat '''
-                    "%DOCKER_EXE%" build -t %DOCKER_IMAGE%:%IMAGE_TAG% .
-                '''
-            }
-        }
+                "%DOCKER_EXE%" push "%DOCKER_IMAGE%:%IMAGE_TAG%"
 
-        stage('Docker Verify') {
-            steps {
-                bat '''
-                    "%DOCKER_EXE%" image inspect %DOCKER_IMAGE%:%IMAGE_TAG% >nul
-                '''
-            }
-        }
+                if errorlevel 1 exit /b 1
 
-echo "Docker Hub username: ${DOCKERHUB_USER}"
-echo "Docker Hub token present: ${DOCKERHUB_TOKEN ? 'YES' : 'NO'}"
-
-        stage('Push to Docker Hub') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'docker-cred',
-                        usernameVariable: 'DOCKERHUB_USER',
-                        passwordVariable: 'DOCKERHUB_TOKEN'
-                    )
-                ]) {
-                    bat '''
-                        @echo off
-
-                        echo Logging in to Docker Hub...
-
-                        echo %DOCKERHUB_TOKEN% | "%DOCKER_EXE%" login --username "%DOCKERHUB_USER%" --password-stdin
-
-                        if errorlevel 1 exit /b 1
-
-                        echo Pushing Docker image...
-
-                        "%DOCKER_EXE%" push "%DOCKER_IMAGE%:%IMAGE_TAG%"
-
-                        if errorlevel 1 exit /b 1
-
-                        "%DOCKER_EXE%" logout
-                    '''
-                }
-            }
-        }
-
-        stage('Archive JAR') {
-            steps {
-                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
-            }
-        }
-    }
-
-    post {
-        always {
-            junit allowEmptyResults: true,
-                  testResults: 'target/surefire-reports/*.xml'
+                "%DOCKER_EXE%" logout
+            '''
         }
     }
 }
