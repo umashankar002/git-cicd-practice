@@ -4,7 +4,7 @@ pipeline {
     environment {
         DOCKER_EXE = 'C:\\Users\\ACER\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
         DOCKER_IMAGE = 'umashankarsingh002/git-cicd-practice'
-        IMAGE_TAG = 'v1'
+        IMAGE_TAG = 'v2'
     }
 
     stages {
@@ -86,6 +86,7 @@ pipeline {
     }
 }
 
+
 stage('Deploy on Windows Docker') {
     steps {
         powershell '''
@@ -93,24 +94,34 @@ stage('Deploy on Windows Docker') {
 
             $imageRef = "$env:DOCKER_IMAGE`:$env:IMAGE_TAG"
 
-            Write-Host "Pulling latest image..."
+            Write-Host "Pulling latest Docker image..."
             & $env:DOCKER_EXE pull $imageRef
 
             if ($LASTEXITCODE -ne 0) {
                 throw "Docker pull failed"
             }
 
-            Write-Host "Running application container..."
-            & $env:DOCKER_EXE run --rm $imageRef
+            Write-Host "Stopping old application container..."
+
+            & $env:DOCKER_EXE rm -f git-cicd-app 2>$null
+
+            Write-Host "Starting new application container..."
+
+            & $env:DOCKER_EXE run -d `
+                --name git-cicd-app `
+                --restart unless-stopped `
+                -p 8081:8081 `
+                $imageRef
 
             if ($LASTEXITCODE -ne 0) {
-                throw "Application deployment failed"
+                throw "Container deployment failed"
             }
 
-            Write-Host "Application execution completed successfully!"
+            Write-Host "Deployment completed successfully!"
         '''
     }
 }
+
 
 
         stage('Archive JAR') {
