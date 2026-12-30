@@ -86,6 +86,33 @@ pipeline {
     }
 }
 
+stage('Deploy on Windows Docker') {
+    steps {
+        powershell '''
+            $ErrorActionPreference = 'Stop'
+
+            $imageRef = "$env:DOCKER_IMAGE`:$env:IMAGE_TAG"
+
+            Write-Host "Pulling latest image..."
+            & $env:DOCKER_EXE pull $imageRef
+
+            if ($LASTEXITCODE -ne 0) {
+                throw "Docker pull failed"
+            }
+
+            Write-Host "Running application container..."
+            & $env:DOCKER_EXE run --rm $imageRef
+
+            if ($LASTEXITCODE -ne 0) {
+                throw "Application deployment failed"
+            }
+
+            Write-Host "Application execution completed successfully!"
+        '''
+    }
+}
+
+
         stage('Archive JAR') {
             steps {
                 archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
