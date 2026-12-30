@@ -40,7 +40,7 @@ pipeline {
             }
         }
 
-        stage('Push to Docker Hub') {
+       stage('Push to Docker Hub') {
     steps {
         withCredentials([
             string(
@@ -49,41 +49,18 @@ pipeline {
             )
         ]) {
             powershell '''
-                $token = $env:DOCKERHUB_TOKEN.Trim()
-$bytes = [System.Text.Encoding]::UTF8.GetBytes($token)
+                $env:DOCKERHUB_TOKEN.Trim() |
+                    & $env:DOCKER_EXE login --username "umashankarsingh002" --password-stdin
 
-$psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = $env:DOCKER_EXE
-$psi.Arguments = "login --username umashankarsingh002 --password-stdin"
-$psi.UseShellExecute = $false
-$psi.RedirectStandardInput = $true
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Docker Hub login failed"
+                }
 
-$process = New-Object System.Diagnostics.Process
-$process.StartInfo = $psi
+                & $env:DOCKER_EXE push "$env:DOCKER_IMAGE`:$env:IMAGE_TAG"
 
-[void]$process.Start()
-
-$stream = $process.StandardInput.BaseStream
-$stream.Write($bytes, 0, $bytes.Length)
-$stream.WriteByte(10)
-$stream.Flush()
-$process.StandardInput.Close()
-
-$process.WaitForExit()
-
-if ($process.ExitCode -ne 0) {
-    throw "Docker Hub login failed"
-}
-
-Write-Output "Docker login successful"
-
-& $env:DOCKER_EXE push "$env:DOCKER_IMAGE`:$env:IMAGE_TAG"
-
-if ($LASTEXITCODE -ne 0) {
-    throw "Docker push failed"
-}
-
-& $env:DOCKER_EXE logout
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Docker Hub push failed"
+                }
             '''
         }
     }
