@@ -49,17 +49,37 @@ pipeline {
             )
         ]) {
             powershell '''
-                $env:DOCKERHUB_TOKEN.Trim() |
-                    & $env:DOCKER_EXE login --username "umashankarsingh002" --password-stdin
+                $ErrorActionPreference = 'Stop'
+                $token = $env:DOCKERHUB_TOKEN.Trim()
 
-                if ($LASTEXITCODE -ne 0) {
-                    throw "Docker Hub login failed"
-                }
+                # Safe diagnostic (does not print the token)
+                Write-Host "Token length: $($token.Length), starts with dckr_pat_: $($token.StartsWith('dckr_pat_'))"
 
-                & $env:DOCKER_EXE push "$env:DOCKER_IMAGE`:$env:IMAGE_TAG"
+                $tmp = [System.IO.Path]::GetTempFileName()
+                try {
+                    [System.IO.File]::WriteAllText(
+                        $tmp,
+                        $token,
+                        (New-Object System.Text.UTF8Encoding($false))
+                    )
 
-                if ($LASTEXITCODE -ne 0) {
-                    throw "Docker Hub push failed"
+                    $login = Start-Process -FilePath $env:DOCKER_EXE `
+                        -ArgumentList 'login', '--username', 'umashankarsingh002', '--password-stdin' `
+                        -RedirectStandardInput $tmp `
+                        -NoNewWindow -Wait -PassThru
+
+                    if ($login.ExitCode -ne 0) {
+                        throw "Docker Hub login failed (exit $($login.ExitCode))"
+                    }
+
+                    $imageRef = "${env:DOCKER_IMAGE}:${env:IMAGE_TAG}"
+                    & $env:DOCKER_EXE push $imageRef
+                    if ($LASTEXITCODE -ne 0) {
+                        throw "Docker Hub push failed (exit $LASTEXITCODE)"
+                    }
+                } finally {
+                    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+                    & $env:DOCKER_EXE logout | Out-Null
                 }
             '''
         }
