@@ -73,10 +73,24 @@ pipeline {
                     }
 
                     $imageRef = "${env:DOCKER_IMAGE}:${env:IMAGE_TAG}"
-                    & $env:DOCKER_EXE push $imageRef
-                    if ($LASTEXITCODE -ne 0) {
-                        throw "Docker Hub push failed (exit $LASTEXITCODE)"
-                    }
+$pushed = $false
+
+for ($attempt = 1; $attempt -le 3; $attempt++) {
+    Write-Host "Pushing $imageRef (attempt $attempt of 3)..."
+    & $env:DOCKER_EXE push $imageRef
+    if ($LASTEXITCODE -eq 0) {
+        $pushed = $true
+        break
+    }
+    Write-Warning "Push attempt $attempt failed (exit $LASTEXITCODE)."
+    if ($attempt -lt 3) {
+        Start-Sleep -Seconds 10
+    }
+}
+
+if (-not $pushed) {
+    throw "Docker Hub push failed after 3 attempts"
+}
                 } finally {
                     Remove-Item $tmp -Force -ErrorAction SilentlyContinue
                     & $env:DOCKER_EXE logout | Out-Null
