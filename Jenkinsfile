@@ -50,6 +50,9 @@ pipeline {
         ]) {
             powershell '''
                 $token = $env:DOCKERHUB_TOKEN.Trim()
+		$bytes = [System.Text.Encoding]::UTF8.GetBytes($token)
+$sha = [System.Security.Cryptography.SHA256]::Create()
+$hash = [Convert]::ToHexString($sha.ComputeHash($bytes))
 
                 $psi = New-Object System.Diagnostics.ProcessStartInfo
                 $psi.FileName = $env:DOCKER_EXE
