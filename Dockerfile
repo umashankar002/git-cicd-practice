@@ -12,4 +12,4 @@ COPY --from=builder /builder/extracted/application/ ./
 
 EXPOSE 8081
 
-ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+ENTRYPOINT ["java", "-jar", "app.jar"]
