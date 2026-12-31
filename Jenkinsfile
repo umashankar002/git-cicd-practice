@@ -106,14 +106,7 @@ stage('Deploy on Windows Docker') {
         powershell '''
             $ErrorActionPreference = 'Stop'
 
-            $imageRef = "$env:DOCKER_IMAGE`:$env:IMAGE_TAG"
-
-            Write-Host "Pulling latest Docker image..."
-            & $env:DOCKER_EXE pull $imageRef
-
-            if ($LASTEXITCODE -ne 0) {
-                throw "Docker pull failed"
-            }
+            $imageRef = "${env:DOCKER_IMAGE}:${env:IMAGE_TAG}"
 
             Write-Host "Stopping old application container..."
 
