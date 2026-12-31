@@ -4,7 +4,7 @@ pipeline {
     environment {
         DOCKER_EXE = 'C:\\Users\\ACER\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
         DOCKER_IMAGE = 'umashankarsingh002/git-cicd-practice'
-        IMAGE_TAG = 'v2'
+        IMAGE_TAG = 'v3'
     }
 
     stages {
